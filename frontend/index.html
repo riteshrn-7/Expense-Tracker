@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Expense Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><h1>Expense Tracker</h1><button id="theme">Switch theme</button></header>
+<main>
+<label id="drop">Drop a CSV, Excel or JSON file here, or choose one
+<input type="file" id="file" accept=".csv,.xlsx,.xls,.json"></label>
+<p id="status" role="status"></p>
+<section class="summary">
+<div class="total"><p>Total spent</p><strong id="total"></strong><p id="source"></p></div>
+<dl><dt>Average per month</dt><dd id="avg"></dd><dt>Largest expense</dt><dd id="max"></dd><dt>Top category</dt><dd id="top"></dd><dt>Transactions</dt><dd id="count"></dd></dl>
+</section>
+<section class="split">
+<div><h2>Where it went</h2><div class="chart"><canvas id="pie"></canvas></div></div>
+<div><h2>Month by month</h2><div class="chart"><canvas id="bars"></canvas></div></div>
+</section>
+<section><h2>Spending over time</h2><div class="chart"><canvas id="line"></canvas></div></section>
+<section><h2>Ledger</h2>
+<div class="filters"><input id="search" type="search" placeholder="Search entries" aria-label="Search entries">
+<select id="category" aria-label="Category"></select>
+<select id="sort" aria-label="Sort"><option value="date">Newest first</option><option value="amount">Largest first</option></select></div>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+</body></html>
