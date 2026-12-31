@@ -6,22 +6,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="auth.js"></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<header><h1>Expense Tracker</h1><button id="theme">Switch theme</button></header>
+<header><h1>Expense Tracker</h1><div><button id="theme">Switch theme</button> <button id="logout">Log out</button></div></header>
 <main>
 <label id="drop">Drop a CSV, Excel or JSON file here, or choose one
 <input type="file" id="file" accept=".csv,.xlsx,.xls,.json"></label>
 <p id="status" role="status"></p>
+<div class="filters"><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label><button id="clear">Clear filters</button></div>
 <section class="summary">
 <div class="total"><p>Total spent</p><strong id="total"></strong><p id="source"></p></div>
 <dl><dt>Average per month</dt><dd id="avg"></dd><dt>Largest expense</dt><dd id="max"></dd><dt>Top category</dt><dd id="top"></dd><dt>Transactions</dt><dd id="count"></dd></dl>
 </section>
 <section class="split">
-<div><h2>Where it went</h2><div class="chart"><canvas id="pie"></canvas></div></div>
+<div><h2>Where it went</h2><p>Click a slice to filter by category.</p><div class="chart"><canvas id="pie"></canvas></div></div>
 <div><h2>Month by month</h2><div class="chart"><canvas id="bars"></canvas></div></div>
 </section>
+<section><h2>Spending calendar</h2><p>Darker days cost more. Hover to see the amount.</p><div class="scroll"><div id="calendar"></div></div></section>
 <section><h2>Spending over time</h2><div class="chart"><canvas id="line"></canvas></div></section>
 <section><h2>Ledger</h2>
 <div class="filters"><input id="search" type="search" placeholder="Search entries" aria-label="Search entries">
