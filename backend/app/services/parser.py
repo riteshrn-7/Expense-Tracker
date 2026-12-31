@@ -133,3 +133,75 @@ def parse_xls(content: bytes) -> ParsedTable:
                 table.warnings.append(f"Only the first sheet with data ('{sheet.name}') was read.")
             return table
     raise EmptyFile("The workbook has no data.")
+
+
+_JSON_WRAPPER_KEYS = ("expenses", "data", "records", "transactions", "items", "rows", "results")
+
+
+def _records_from_json(data: object) -> list[dict]:
+    if isinstance(data, list):
+        if data and not all(isinstance(r, dict) for r in data):
+            raise ParseError("JSON must be a list of objects, e.g. [{\"date\": ..., \"amount\": ...}].")
+        return data
+    if isinstance(data, dict):
+        for key in _JSON_WRAPPER_KEYS:
+            if key in data and isinstance(data[key], list):
+                return _records_from_json(data[key])
+        # column-oriented: {"date": [...], "amount": [...]}
+        if data and all(isinstance(v, list) for v in data.values()):
+            length = max(len(v) for v in data.values())
+            return [{k: (v[i] if i < len(v) else None) for k, v in data.items()} for i in range(length)]
+    raise ParseError("Unrecognised JSON structure. Use a list of objects or an object with an 'expenses' list.")
+
+
+def parse_json(content: bytes) -> ParsedTable:
+    import json
+
+    text = _decode(content)
+    if not text.strip():
+        raise EmptyFile("The JSON file is empty.")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        # Fall back to JSON Lines (one object per line).
+        try:
+            data = [json.loads(line) for line in text.splitlines() if line.strip()]
+        except json.JSONDecodeError as exc:
+            raise ParseError(f"The file is not valid JSON (line {exc.lineno}, column {exc.colno}).") from exc
+    records = _records_from_json(data)
+    if not records:
+        raise EmptyFile("The JSON file contains no records.")
+    columns: list[str] = []
+    for rec in records:
+        for key in rec:
+            if key not in columns:
+                columns.append(key)
+    rows = [
+        [json.dumps(rec[c]) if isinstance(rec.get(c), (dict, list)) else to_text(rec.get(c)) for c in columns]
+        for rec in records
+    ]
+    return ParsedTable(df=pd.DataFrame(rows, columns=[str(c).strip() for c in columns], dtype=str), fmt="json")
+
+
+SUPPORTED_EXTENSIONS = {"csv": parse_csv, "xlsx": parse_xlsx, "xls": parse_xls, "json": parse_json}
+
+
+def parse_file(filename: str | None, content: bytes, max_bytes: int) -> ParsedTable:
+    """Dispatch on the file extension. Only csv, xlsx, xls and json are accepted."""
+    from app.errors import FileTooLarge, UnsupportedFileType
+
+    name = (filename or "").strip()
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in SUPPORTED_EXTENSIONS:
+        raise UnsupportedFileType(
+            "Only CSV, Excel (.xlsx, .xls) and JSON files are supported.",
+            {"filename": name, "supported": sorted(SUPPORTED_EXTENSIONS)},
+        )
+    if len(content) > max_bytes:
+        raise FileTooLarge(
+            f"The file is larger than the {max_bytes // (1024 * 1024)} MB limit.",
+            {"max_bytes": max_bytes, "size": len(content)},
+        )
+    if not content:
+        raise EmptyFile("The uploaded file is empty.")
+    return SUPPORTED_EXTENSIONS[ext](content)
