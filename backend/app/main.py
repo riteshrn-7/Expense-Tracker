@@ -2,6 +2,7 @@
 from fastapi import APIRouter, FastAPI
 
 from app.config import APP_VERSION
+from app.errors import register_error_handlers
 
 api = APIRouter(prefix="/api")
 
@@ -13,6 +14,7 @@ def health() -> dict:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Expense Tracker API", version=APP_VERSION)
+    register_error_handlers(app)
     app.include_router(api)
     return app
 
