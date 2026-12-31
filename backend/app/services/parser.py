@@ -74,3 +74,62 @@ def parse_csv(content: bytes) -> ParsedTable:
     fixed = [(r + [""] * width)[:width] for r in body]
     df = pd.DataFrame(fixed, columns=[h.strip() for h in header], dtype=str)
     return ParsedTable(df=df, fmt="csv", warnings=warnings)
+
+
+def _frame_from_rows(rows: list[list[str]], fmt: str, what: str) -> ParsedTable:
+    rows = [r for r in rows if any(c.strip() for c in r)]
+    if not rows:
+        raise EmptyFile(f"The {what} contains no data.")
+    header = [h.strip() for h in rows[0]]
+    width = len(header)
+    body = [(r + [""] * width)[:width] for r in rows[1:]]
+    return ParsedTable(df=pd.DataFrame(body, columns=header, dtype=str), fmt=fmt)
+
+
+def parse_xlsx(content: bytes) -> ParsedTable:
+    from openpyxl import load_workbook
+
+    try:
+        wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    except Exception as exc:  # BadZipFile, InvalidFileException, KeyError ...
+        raise ParseError("The file is not a valid .xlsx workbook.") from exc
+    try:
+        warnings: list[str] = []
+        for ws in wb.worksheets:
+            rows = [[to_text(c) for c in row] for row in ws.iter_rows(values_only=True)]
+            if any(any(c.strip() for c in r) for r in rows):
+                if len(wb.worksheets) > 1:
+                    warnings.append(f"Only the first sheet with data ('{ws.title}') was read.")
+                table = _frame_from_rows(rows, "xlsx", "worksheet")
+                table.warnings = warnings
+                return table
+    finally:
+        wb.close()
+    raise EmptyFile("The workbook has no data.")
+
+
+def parse_xls(content: bytes) -> ParsedTable:
+    import xlrd
+
+    try:
+        book = xlrd.open_workbook(file_contents=content)
+    except Exception as exc:
+        raise ParseError("The file is not a valid .xls workbook.") from exc
+    for sheet in book.sheets():
+        rows: list[list[str]] = []
+        for r in range(sheet.nrows):
+            row = []
+            for cell in sheet.row(r):
+                if cell.ctype == xlrd.XL_CELL_DATE:
+                    row.append(to_text(xlrd.xldate_as_datetime(cell.value, book.datemode)))
+                elif cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK, xlrd.XL_CELL_ERROR):
+                    row.append("")
+                else:
+                    row.append(to_text(cell.value))
+            rows.append(row)
+        if any(any(c.strip() for c in r) for r in rows):
+            table = _frame_from_rows(rows, "xls", "worksheet")
+            if book.nsheets > 1:
+                table.warnings.append(f"Only the first sheet with data ('{sheet.name}') was read.")
+            return table
+    raise EmptyFile("The workbook has no data.")
