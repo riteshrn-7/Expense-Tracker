@@ -48,10 +48,11 @@ Base path: `/api`. All responses are JSON unless noted. Interactive docs: `/docs
 With `auto_clean=true`, `status` is `clean` and `cleaning` holds the cleaning report.
 
 ### `GET /api/datasets` / `GET /api/datasets/{id}` / `DELETE /api/datasets/{id}`
-Dataset info (same fields as upload minus preview, plus `created_at`), list, delete (`204`).
+Dataset info (same fields as upload minus `preview`; `created_at` and `cleaning` included).
+`GET /api/datasets` returns `{"datasets": [info, ...]}` newest first. `DELETE` returns `204`.
 
 ### `GET /api/datasets/{id}/preview?limit=50&offset=0`
-`{"total": 120, "limit": 50, "offset": 0, "rows": [...]}`
+`{"status": "raw|clean", "total": 120, "limit": 50, "offset": 0, "rows": [...]}` (rows are raw text before cleaning, typed values after).
 
 ### `POST /api/datasets/{id}/clean`
 Body (all optional): `{"dayfirst": false, "drop_duplicates": true, "default_category": "Uncategorized"}`

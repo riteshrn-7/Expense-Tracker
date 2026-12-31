@@ -1,9 +1,10 @@
 """Upload and dataset management endpoints."""
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 
 from app.config import Settings
 from app.deps import get_app_settings, get_store
-from app.schemas import UploadResponse
+from app.errors import DatasetAlreadyCleaned
+from app.schemas import CleanRequest, CleaningReport, DatasetInfo, UploadResponse
 from app.services.cleaner import CleanOptions, clean_table
 from app.services.parser import parse_file
 from app.services.schema import CANONICAL
@@ -69,3 +70,49 @@ async def upload(
             store.delete(ds.id)  # do not leave an unusable dataset behind
             raise
     return {**info_dict(ds), "preview": preview}
+
+
+@router.get("")
+def list_datasets(store: DatasetStore = Depends(get_store)) -> dict:
+    return {"datasets": [DatasetInfo(**info_dict(d)) for d in store.list()]}
+
+
+@router.get("/{dataset_id}", response_model=DatasetInfo)
+def get_dataset(dataset_id: str, store: DatasetStore = Depends(get_store)):
+    return info_dict(store.get(dataset_id))
+
+
+@router.delete("/{dataset_id}", status_code=204)
+def delete_dataset(dataset_id: str, store: DatasetStore = Depends(get_store)) -> Response:
+    store.delete(dataset_id)
+    return Response(status_code=204)
+
+
+@router.get("/{dataset_id}/preview")
+def preview(
+    dataset_id: str,
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    store: DatasetStore = Depends(get_store),
+) -> dict:
+    ds = store.get(dataset_id)
+    frame = ds.clean if ds.clean is not None else ds.raw
+    return {
+        "status": ds.status,
+        "total": len(frame),
+        "limit": limit,
+        "offset": offset,
+        "rows": records(frame, limit, offset),
+    }
+
+
+@router.post("/{dataset_id}/clean", response_model=CleaningReport)
+def clean(dataset_id: str, body: CleanRequest | None = None, store: DatasetStore = Depends(get_store)):
+    ds = store.get(dataset_id)
+    if ds.status == "clean":
+        raise DatasetAlreadyCleaned("This dataset has already been cleaned.", {"dataset_id": dataset_id})
+    body = body or CleanRequest()
+    options = CleanOptions(
+        dayfirst=body.dayfirst, drop_duplicates=body.drop_duplicates, default_category=body.default_category
+    )
+    return apply_cleaning(store, ds, options).cleaning_report
