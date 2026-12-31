@@ -1,4 +1,5 @@
 """Domain errors. Services raise these; handlers turn them into the API error envelope."""
+
 from typing import Any
 
 
