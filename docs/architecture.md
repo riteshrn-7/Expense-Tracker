@@ -21,7 +21,7 @@ Rules:
 - Storage sits behind `DatasetRepository`, so the file-based store can be swapped for a database later.
 
 ## Technology
-Python 3.12, FastAPI, Pydantic v2, Pandas, openpyxl (.xlsx), xlrd 2.x (.xls),
+Python 3.12, FastAPI, Pydantic v2, Pandas, openpyxl (.xlsx), python-calamine (.xls),
 ReportLab + Matplotlib (PDF), pytest, ruff.
 
 ## Data flow

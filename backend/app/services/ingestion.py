@@ -22,6 +22,8 @@ from app.core.exceptions import (
 from app.schemas.dataset import FileFormat
 
 _CSV_DELIMITERS = ",;\t|"
+_XLSX_MAGIC = b"PK\x03\x04"  # .xlsx is a zip container
+_XLS_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # legacy OLE2 container
 _JSON_WRAPPER_KEYS = ("expenses", "data", "records", "items", "transactions")
 
 
@@ -92,9 +94,31 @@ def _parse_json(content: bytes) -> pd.DataFrame:
     return pd.json_normalize(records) if records else pd.DataFrame()
 
 
+def _parse_excel(content: bytes, file_format: FileFormat) -> pd.DataFrame:
+    """Read the first non-empty sheet. Content is verified by signature, not just extension."""
+    magic, engine = (
+        (_XLSX_MAGIC, "openpyxl") if file_format == FileFormat.XLSX else (_XLS_MAGIC, "calamine")
+    )
+    if not content.startswith(magic):
+        raise UnreadableFileError(
+            f"File content does not look like a valid .{file_format} workbook.",
+            {"expected_format": file_format.value},
+        )
+    try:
+        sheets = pd.read_excel(io.BytesIO(content), sheet_name=None, dtype=str, engine=engine)
+    except Exception as exc:  # noqa: BLE001 - parser libraries raise many unrelated types
+        raise UnreadableFileError(f"Could not read workbook: {exc}") from exc
+    for frame in sheets.values():
+        if not frame.empty:
+            return frame
+    return pd.DataFrame()
+
+
 _PARSERS: dict[FileFormat, Callable[[bytes], pd.DataFrame]] = {
     FileFormat.CSV: _parse_csv,
     FileFormat.JSON: _parse_json,
+    FileFormat.XLSX: lambda content: _parse_excel(content, FileFormat.XLSX),
+    FileFormat.XLS: lambda content: _parse_excel(content, FileFormat.XLS),
 }
 
 
