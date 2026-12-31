@@ -26,3 +26,11 @@ class DatasetMetadata(BaseModel):
     cleaned_row_count: int | None = Field(default=None, description="Rows kept after cleaning.")
     created_at: datetime
     updated_at: datetime
+
+
+class PreviewResponse(BaseModel):
+    dataset_id: str
+    source: str = Field(description="'raw' or 'cleaned'.")
+    total_rows: int
+    columns: list[str]
+    rows: list[dict[str, object | None]]
