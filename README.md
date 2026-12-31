@@ -3,7 +3,7 @@
 Expense analytics application: upload CSV / Excel / JSON expense files, clean and
 validate them, explore dashboards, and download a professional PDF report.
 
-> **Status:** early development. See [docs/architecture.md](docs/architecture.md) (added next).
+> **Status:** early development. See [docs/architecture.md](docs/architecture.md).
 
 ## Repository layout
 
