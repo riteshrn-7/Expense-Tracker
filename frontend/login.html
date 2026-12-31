@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log in to Expense Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="login.js" defer></script>
+</head>
+<body>
+<main class="auth">
+<h1 id="title">Log in</h1>
+<form id="form">
+<label>Email <input id="email" type="email" required autocomplete="email"></label>
+<label>Password <input id="password" type="password" required minlength="8" autocomplete="current-password"></label>
+<button id="submit">Log in</button>
+<p id="message" class="error" role="alert"></p>
+</form>
+<button id="switch">Create an account</button>
+<p>Demo login: accounts are saved only in this browser. Don't use a real password.</p>
+</main>
+</body></html>
