@@ -49,3 +49,103 @@ def normalise_labels(df: pd.DataFrame, default_category: str = DEFAULT_CATEGORY)
     fixes["missing_category_filled"] = int(blank.sum())
     df.loc[blank, "category"] = default_category
     return fixes
+
+
+# ---------------------------------------------------------------- amounts
+
+_SYMBOLS = re.compile(r"[^A-Za-z\d.,\-+() ]")
+_LEADING_CODE = re.compile(r"^\s*[A-Za-z]+\.?\s*")
+_TRAILING_CODE = re.compile(r"\s*[A-Za-z]+\.?\s*$")
+_SPACE_THOUSANDS = re.compile(r"^\d{1,3}( \d{3})+([.,]\d+)?$")
+_PLAIN_NUMBER = re.compile(r"^-?(\d+(\.\d+)?|\.\d+)$")
+
+
+def parse_amount(text: str) -> float | None:
+    """Parse a money string into a float, or None when it is not a clear number.
+
+    Handles currency symbols/codes ("$", "Rs.", "USD"), thousands separators in both
+    "1,234.56" and "1.234,56" styles, "(12.50)" as negative and trailing/leading signs.
+    """
+    value = str(text).strip()
+    if not value:
+        return None
+    value = _SYMBOLS.sub("", value)
+    value = _TRAILING_CODE.sub("", _LEADING_CODE.sub("", value)).strip()
+    if not value or re.search(r"[A-Za-z]", value):
+        return None  # empty, or letters in the middle of a number ("12abc34")
+
+    negative = False
+    if value.startswith("(") and value.endswith(")"):
+        negative, value = True, value[1:-1].strip()
+    if "(" in value or ")" in value:
+        return None
+    if value.startswith("+"):
+        value = value[1:].strip()
+    if value.startswith("-"):
+        negative, value = not negative if negative else True, value[1:].strip()
+    elif value.endswith("-"):
+        negative, value = True, value[:-1].strip()
+    if "-" in value or "+" in value:
+        return None
+
+    if " " in value:
+        if not _SPACE_THOUSANDS.match(value):
+            return None
+        value = value.replace(" ", "")
+
+    if "," in value and "." in value:
+        decimal = "," if value.rfind(",") > value.rfind(".") else "."
+        thousands = "." if decimal == "," else ","
+        value = value.replace(thousands, "").replace(decimal, ".")
+    elif "," in value:
+        head, _, tail = value.rpartition(",")
+        if value.count(",") == 1 and len(tail) in (1, 2):
+            value = f"{head}.{tail}"
+        elif len(tail) == 3:
+            value = value.replace(",", "")
+        else:
+            return None
+    elif value.count(".") > 1:
+        parts = value.split(".")
+        if not all(len(p) == 3 for p in parts[1:]):
+            return None
+        value = value.replace(".", "")
+
+    if not _PLAIN_NUMBER.match(value):
+        return None
+    number = float(value)
+    return -number if negative else number
+
+
+# ------------------------------------------------------------------ dates
+
+_EXCEL_EPOCH = pd.Timestamp("1899-12-30")
+_MIN_YEAR, _MAX_YEAR = 1900, 2100
+
+
+def parse_date(text: str, dayfirst: bool = False) -> pd.Timestamp | None:
+    """Parse one date string to a midnight Timestamp, or None if it is not a real date."""
+    value = str(text).strip()
+    if not value:
+        return None
+    try:
+        if value.isdigit() and len(value) == 8:
+            ts = pd.to_datetime(value, format="%Y%m%d")
+        elif value.isdigit() and 4 <= len(value) <= 6:
+            ts = _EXCEL_EPOCH + pd.Timedelta(days=int(value))  # Excel serial number
+        else:
+            ts = pd.to_datetime(value, dayfirst=dayfirst, format="mixed")
+    except (ValueError, OverflowError, TypeError):
+        return None
+    if ts is pd.NaT or pd.isna(ts):
+        return None
+    if ts.tzinfo is not None:
+        ts = ts.tz_localize(None)
+    ts = ts.normalize()
+    return ts if _MIN_YEAR <= ts.year <= _MAX_YEAR else None
+
+
+def parse_dates(series: pd.Series, dayfirst: bool = False) -> pd.Series:
+    """Vectorised wrapper: parses each distinct value once. Unparseable -> NaT."""
+    cache = {v: parse_date(v, dayfirst) for v in series.unique()}
+    return pd.to_datetime(series.map(cache))
