@@ -1,0 +1,23 @@
+[
+  {
+    "date": "2024-01-05",
+    "amount": "250.50",
+    "category": "Food",
+    "description": "Lunch",
+    "payment_method": "UPI"
+  },
+  {
+    "date": "2024-01-06",
+    "amount": "1200",
+    "category": "Transport",
+    "description": "Cab",
+    "payment_method": "Card"
+  },
+  {
+    "date": "2024-01-07",
+    "amount": "15000",
+    "category": "Rent",
+    "description": "January rent",
+    "payment_method": "Bank Transfer"
+  }
+]

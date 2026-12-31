@@ -48,10 +48,14 @@ def _decode(content: bytes) -> str:
 
 
 def _to_text_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """Normalise headers, stringify every cell, keep missing values as None."""
+    """Normalise headers, stringify every cell, keep missing values as None.
+
+    Rows that are blank in every column are dropped here so CSV, Excel and JSON uploads of the
+    same data always report the same row count (Excel readers skip blank rows on their own).
+    """
     df = df.copy()
     df.columns = [str(c).strip() for c in df.columns]
-    df = df.map(lambda v: None if pd.isna(v) else str(v))
+    df = df.map(lambda v: None if pd.isna(v) else str(v)).dropna(how="all")
     empty_columns = [c for c in df.columns if df[c].isna().all()]
     return df.drop(columns=empty_columns).reset_index(drop=True)
 
