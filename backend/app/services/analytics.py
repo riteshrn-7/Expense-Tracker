@@ -26,3 +26,43 @@ def breakdown(df: pd.DataFrame, column: str) -> dict:
         for name, row in grouped.iterrows()
     ]
     return {"total": money(total), "items": items}
+
+
+GRANULARITIES = {"daily": ("D", "%Y-%m-%d"), "weekly": ("W-MON", "%Y-%m-%d"), "monthly": ("MS", "%Y-%m")}
+
+
+def trends(df: pd.DataFrame, granularity: str = "monthly") -> dict:
+    """Spend per day, ISO week (labelled by its Monday) or month.
+
+    Periods without spending inside the data's date range are included as zeros so
+    charts show real gaps instead of joining distant points.
+    """
+    if granularity not in GRANULARITIES:
+        raise ValueError(f"granularity must be one of {sorted(GRANULARITIES)}")
+    rule, label_format = GRANULARITIES[granularity]
+    series = df.set_index("date")["amount"]
+    if granularity == "weekly":
+        grouped = series.resample(rule, label="left", closed="left")
+    else:
+        grouped = series.resample(rule)
+    agg = grouped.agg(["sum", "count"])
+    points = [
+        {"period": idx.strftime(label_format), "total": money(row["sum"]), "count": int(row["count"])}
+        for idx, row in agg.iterrows()
+    ]
+    return {"granularity": granularity, "points": points}
+
+
+def top_expenses(df: pd.DataFrame, limit: int = 10) -> dict:
+    ranked = df.sort_values(["amount", "date"], ascending=[False, True], kind="stable").head(limit)
+    return {
+        "items": [
+            {
+                "date": row["date"].date().isoformat(),
+                "amount": money(row["amount"]),
+                "category": row["category"],
+                "description": row["description"],
+            }
+            for _, row in ranked.iterrows()
+        ]
+    }
