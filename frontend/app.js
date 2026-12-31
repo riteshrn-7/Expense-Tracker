@@ -3,6 +3,7 @@ const COLORS = ["#1f6b4a", "#c08a2d", "#a63d40", "#3d6b8c", "#7a8f3c", "#8a5a7d"
 const $ = (id) => document.getElementById(id);
 const money = (n) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 let expenses = [];
+let pickedDay = "";
 let shown = []; // entries inside the current date and category filters
 const charts = {};
 
@@ -16,7 +17,7 @@ function parseRows(rows) {
     const amount = Number(String(r.amount ?? "").replace(/[₹,\s]|Rs\.?|INR/gi, ""));
     const raw = String(r.category ?? "").trim().toLowerCase();
     return { date: date.slice(0, 10), amount, category: raw.replace(/\b\w/g, (c) => c.toUpperCase()), description: String(r.description ?? "") };
-  }).filter((e) => /^\d{4}-\d{2}-\d{2}/.test(e.date) && e.amount > 0 && e.category);
+  }).filter((e) => (!pickedDay || e.date === pickedDay) && /^\d{4}-\d{2}-\d{2}/.test(e.date) && e.amount > 0 && e.category);
 }
 
 function totalsBy(key) {
@@ -50,10 +51,17 @@ function calendar(byDay) {
   const end = new Date(byDay.at(-1)[0] + "T00:00:00Z");
   for (let n = 0; day <= end && n < 1100; n++, day.setUTCDate(day.getUTCDate() + 1)) {
     const key = day.toISOString().slice(0, 10);
-    const cell = document.createElement("i");
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.setAttribute("aria-pressed", key === pickedDay);
+    cell.onclick = () => {
+      pickedDay = pickedDay === key ? "" : key;
+      render();
+    };
     if (n === 0) cell.style.gridRowStart = ((day.getUTCDay() + 6) % 7) + 1; // weeks start on Monday
     cell.title = `${key}: ${money(totals[key] || 0)}`;
     if (totals[key]) cell.style.background = `color-mix(in srgb, var(--green) ${20 + (80 * Math.sqrt(totals[key])) / max}%, transparent)`;
+    cell.setAttribute("aria-label", cell.title);
     box.append(cell);
   }
 }
@@ -89,6 +97,8 @@ function render() {
   });
   draw("bars", "bar", months, byCat.map(([c]) => ({ label: c, backgroundColor: color(c), data: months.map((m) => shown.filter((e) => e.category === c && e.date.startsWith(m)).reduce((s, e) => s + e.amount, 0)) })), { scales: { x: { stacked: true }, y: { stacked: true } } });
   draw("line", "line", byDay.map((d) => d[0]), [{ label: "Spent", data: byDay.map((d) => d[1]), borderColor: "#1f6b4a", tension: 0.25, pointRadius: 2 }]);
+  if (!totalsBy((e) => e.date)[pickedDay]) pickedDay = "";
+  $("picked").textContent = pickedDay ? `${pickedDay}: ${money(totalsBy((e) => e.date)[pickedDay])}. Entries are listed in the ledger below. Click the day again to show all.` : "";
   calendar(byDay);
   table();
 }
@@ -96,6 +106,7 @@ function render() {
 // Refill the category list and clear filters when new data arrives.
 function load(rows) {
   expenses = rows;
+  pickedDay = "";
   const names = [...new Set(rows.map((e) => e.category))].sort();
   $("category").replaceChildren(new Option("All categories", ""), ...names.map((c) => new Option(c)));
   $("from").value = $("to").value = $("search").value = "";
