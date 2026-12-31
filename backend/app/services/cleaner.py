@@ -149,3 +149,94 @@ def parse_dates(series: pd.Series, dayfirst: bool = False) -> pd.Series:
     """Vectorised wrapper: parses each distinct value once. Unparseable -> NaT."""
     cache = {v: parse_date(v, dayfirst) for v in series.unique()}
     return pd.to_datetime(series.map(cache))
+
+
+# --------------------------------------------------------------- pipeline
+
+from dataclasses import dataclass  # noqa: E402
+
+from app.errors import NoValidRows  # noqa: E402
+from app.services.validator import ROW_COLUMN  # noqa: E402
+
+DROP_REASONS = (
+    "missing_date", "invalid_date", "missing_amount", "invalid_amount", "non_positive_amount", "duplicate",
+)
+MAX_REPORTED_DROPS = 200
+_DEDUPE_COLUMNS = ["date", "amount", "category", "description", "payment_method"]
+
+
+@dataclass
+class CleanOptions:
+    dayfirst: bool = False
+    drop_duplicates: bool = True
+    default_category: str = DEFAULT_CATEGORY
+
+
+def clean_table(raw: pd.DataFrame, options: CleanOptions | None = None) -> tuple[pd.DataFrame, dict]:
+    """Clean a validated table. Returns ``(clean_df, report)``.
+
+    ``clean_df`` has columns date (datetime64), amount (float), category, description,
+    payment_method. Raises NoValidRows if nothing usable remains.
+    """
+    opts = options or CleanOptions()
+    df = raw.copy()
+    rows_before = len(df)
+    fixes = normalise_labels(df, opts.default_category.strip() or DEFAULT_CATEGORY)
+
+    raw_date = df["date"].fillna("").astype(str).str.strip()
+    raw_amount = df["amount"].fillna("").astype(str).str.strip()
+    df["date"] = parse_dates(raw_date, opts.dayfirst)
+    df["amount"] = raw_amount.map(parse_amount)
+
+    reason = pd.Series("", index=df.index, dtype=object)
+    value = pd.Series("", index=df.index, dtype=object)
+
+    def mark(mask: pd.Series, why: str, shown: pd.Series) -> None:
+        free = mask & (reason == "")
+        reason[free] = why
+        value[free] = shown[free]
+
+    mark(raw_date == "", "missing_date", raw_date)
+    mark(df["date"].isna(), "invalid_date", raw_date)
+    mark(raw_amount == "", "missing_amount", raw_amount)
+    mark(df["amount"].isna(), "invalid_amount", raw_amount)
+    mark(df["amount"].fillna(1) <= 0, "non_positive_amount", raw_amount)
+
+    keep = reason == ""
+    if opts.drop_duplicates:
+        dup = df[keep].duplicated(subset=_DEDUPE_COLUMNS, keep="first")
+        dup_index = dup[dup].index
+        reason[dup_index] = "duplicate"
+        value[dup_index] = ""
+        keep = reason == ""
+
+    dropped = {r: int((reason == r).sum()) for r in DROP_REASONS}
+    drops = df.loc[~keep, ROW_COLUMN]
+    dropped_rows = [
+        {"row": int(row), "reason": reason[idx], "value": value[idx]}
+        for idx, row in drops.head(MAX_REPORTED_DROPS).items()
+    ]
+
+    clean = df.loc[keep, _DEDUPE_COLUMNS].copy()
+    clean["amount"] = clean["amount"].astype(float)
+    clean = clean.sort_values("date", kind="stable").reset_index(drop=True)
+
+    if clean.empty:
+        raise NoValidRows(
+            "No usable rows remained after cleaning.",
+            {"rows_before": rows_before, "dropped": dropped, "dropped_rows": dropped_rows},
+        )
+
+    report = {
+        "rows_before": rows_before,
+        "rows_after": len(clean),
+        "dropped": dropped,
+        "dropped_rows": dropped_rows,
+        "dropped_rows_truncated": int((~keep).sum()) > MAX_REPORTED_DROPS,
+        "fixes": fixes,
+        "date_range": {
+            "start": clean["date"].min().date().isoformat(),
+            "end": clean["date"].max().date().isoformat(),
+        },
+    }
+    return clean, report

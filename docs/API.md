@@ -59,7 +59,8 @@ Body (all optional): `{"dayfirst": false, "drop_duplicates": true, "default_cate
 ```json
 {
   "rows_before": 120, "rows_after": 112,
-  "dropped": {"invalid_date": 3, "invalid_amount": 2, "non_positive_amount": 1, "duplicate": 2},
+  "dropped": {"missing_date": 0, "invalid_date": 3, "missing_amount": 0, "invalid_amount": 2,
+              "non_positive_amount": 1, "duplicate": 2},
   "dropped_rows": [{"row": 7, "reason": "invalid_date", "value": "31-31-2026"}],
   "fixes": {"categories_normalised": 14, "missing_category_filled": 5, "text_trimmed": 22},
   "date_range": {"start": "2026-01-01", "end": "2026-03-31"}
