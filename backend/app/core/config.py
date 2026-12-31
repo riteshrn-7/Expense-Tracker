@@ -1,4 +1,5 @@
 """Application settings, loaded from environment variables (prefix ``EXPENSE_``)."""
+
 from functools import lru_cache
 from pathlib import Path
 

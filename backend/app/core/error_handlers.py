@@ -1,4 +1,5 @@
 """Translate every failure into the documented ``{"error": {...}}`` envelope."""
+
 import logging
 
 from fastapi import FastAPI, Request
@@ -11,7 +12,9 @@ from app.core.exceptions import AppError
 logger = logging.getLogger(__name__)
 
 
-def _envelope(status_code: int, code: str, message: str, details: dict | None = None) -> JSONResponse:
+def _envelope(
+    status_code: int, code: str, message: str, details: dict | None = None
+) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
         content={"error": {"code": code, "message": message, "details": details or {}}},
