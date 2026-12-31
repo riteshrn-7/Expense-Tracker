@@ -9,8 +9,8 @@ validate them, explore dashboards, and download a professional PDF report.
 
 | Path        | Purpose                                   | Owner            |
 |-------------|-------------------------------------------|------------------|
-| `backend/`  | FastAPI + Pandas service (API, cleaning, analytics, PDF) | Backend dev |
-| `frontend/` | Dashboard UI                              | Frontend dev     |
+| `backend/`  | FastAPI + Pandas service (API, cleaning, analytics, PDF) | Ritesh Nalawade |
+| `frontend/` | Dashboard UI                              | samarth Rahatwal    |
 | `docs/`     | Architecture, API contract, sample data   | Shared           |
 
 ## Quick start (backend)
