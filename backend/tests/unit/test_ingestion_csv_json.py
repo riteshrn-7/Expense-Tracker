@@ -66,6 +66,11 @@ def test_missing_cells_become_none_and_empty_columns_dropped():
     assert pd.isna(df.loc[0, "Amount"])
 
 
+def test_fully_blank_rows_are_dropped():
+    _, df = parse("e.csv", "Date,Amount\n2024-01-05,10\n,\n2024-01-06,20\n")
+    assert len(df) == 2
+
+
 def test_whitespace_in_headers_is_trimmed():
     _, df = parse("e.csv", " Date , Amount \n2024-01-05,10\n")
     assert list(df.columns) == ["Date", "Amount"]

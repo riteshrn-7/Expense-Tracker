@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -15,3 +17,13 @@ def client(settings) -> TestClient:
     app = create_app(settings)
     app.dependency_overrides[get_settings] = lambda: settings
     return TestClient(app)
+
+
+FIXTURE_DIR = Path(__file__).parent / "fixtures"
+SAMPLES_DIR = Path(__file__).resolve().parents[2] / "docs" / "samples"
+
+
+@pytest.fixture
+def fixture_bytes():
+    """Return the raw bytes of a file from tests/fixtures."""
+    return lambda name: (FIXTURE_DIR / name).read_bytes()
