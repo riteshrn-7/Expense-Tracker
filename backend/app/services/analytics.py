@@ -75,3 +75,20 @@ def top_expenses(df: pd.DataFrame, limit: int = 10) -> dict:
             for _, row in ranked.iterrows()
         ]
     }
+
+
+def monthly_by_category(df: pd.DataFrame) -> dict:
+    """Stacked-bar data: one value per category for every month in the range (zeros included)."""
+    months = pd.period_range(df["date"].min(), df["date"].max(), freq="M")
+    pivot = (
+        df.assign(period=df["date"].dt.to_period("M"))
+        .pivot_table(
+            index="period", columns="category", values="amount", aggfunc="sum", fill_value=0
+        )
+        .reindex(months, fill_value=0)
+    )
+    order = pivot.sum().sort_values(ascending=False, kind="stable").index
+    return {
+        "periods": [str(m) for m in months],
+        "series": [{"category": str(c), "totals": [money(v) for v in pivot[c]]} for c in order],
+    }

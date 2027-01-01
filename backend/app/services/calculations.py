@@ -37,3 +37,26 @@ def summary(df: pd.DataFrame) -> dict:
         },
         "date_range": date_range(df),
     }
+
+
+def statistics(df: pd.DataFrame) -> dict:
+    """:func:`summary` plus distribution and calendar statistics for the detail view."""
+    base = summary(df)
+    amounts = df["amount"]
+    daily = df.groupby("date")["amount"].sum()
+    monthly = df.groupby(df["date"].dt.to_period("M"))["amount"].sum()
+    busiest_day = daily.idxmax()
+    top_month = monthly.idxmax()
+    return {
+        **base,
+        "q1": money(amounts.quantile(0.25)),
+        "q3": money(amounts.quantile(0.75)),
+        "p90": money(amounts.quantile(0.9)),
+        "active_days": int(daily.size),
+        "average_per_active_day": money(daily.mean()),
+        "average_per_month": money(monthly.mean()),
+        "months": int(monthly.size),
+        "categories": int(df["category"].nunique()),
+        "busiest_day": {"date": busiest_day.date().isoformat(), "total": money(daily.max())},
+        "highest_month": {"period": str(top_month), "total": money(monthly.max())},
+    }

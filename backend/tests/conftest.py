@@ -32,3 +32,21 @@ def csv_bytes():
 
 def upload(client, name="expenses.csv", content=CSV, **data):
     return client.post("/api/v1/datasets", files={"file": (name, content)}, data=data)
+
+
+ANALYTICS_CSV = (
+    b"date,amount,category,description,payment_method\n"
+    b"2026-01-05,100,Food,Lunch,Card\n"
+    b"2026-01-05,50,Food,Dinner,Cash\n"
+    b"2026-01-20,1200,Rent,Jan rent,Bank\n"
+    b"2026-02-03,300,Travel,Taxi,Card\n"
+    b"2026-02-14,80,Food,Cafe,\n"
+    b"2026-03-01,1200,Rent,Mar rent,Bank\n"
+)
+
+
+def cleaned_dataset(client, content=ANALYTICS_CSV, name="spend.csv") -> str:
+    """Upload + clean a known data set and return its id."""
+    r = upload(client, name, content, auto_clean="true")
+    assert r.status_code == 201, r.text
+    return r.json()["dataset_id"]
