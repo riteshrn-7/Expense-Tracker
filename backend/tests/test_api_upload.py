@@ -31,7 +31,7 @@ def test_upload_with_auto_clean(client):
 def test_upload_excel_and_json(client):
     assert upload(client, "a.xlsx", make_xlsx()).json()["format"] == "xlsx"
     assert upload(client, "a.xls", make_xls()).json()["format"] == "xls"
-    js = b'{"expenses": [{"date": "2026-01-01", "amount": 5}]}'
+    js = b'{"expenses": [{"date": "2026-01-01", "amount": 5, "category": "Food"}]}'
     assert upload(client, "a.json", js).json()["format"] == "json"
 
 
@@ -58,6 +58,6 @@ def test_upload_without_file_is_validation_error(client):
 
 
 def test_all_rows_invalid_with_auto_clean(client):
-    r = upload(client, "x.csv", b"date,amount\nnope,1\n", auto_clean="true")
+    r = upload(client, "x.csv", b"date,amount,category\nnope,1,Food\n", auto_clean="true")
     assert r.status_code == 422 and r.json()["error"]["code"] == "NO_VALID_ROWS"
     assert client.app.state.store.list() == []

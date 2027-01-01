@@ -47,6 +47,4 @@ def validate_table(table: ParsedTable, max_rows: int) -> ValidatedTable:
     warnings = list(table.warnings)
     if ignored:
         warnings.append("Ignored column(s): " + ", ".join(ignored) + ".")
-    if "category" not in found:
-        warnings.append("No category column found; rows will be grouped as 'Uncategorized'.")
     return ValidatedTable(df=out, column_mapping=mapping, warnings=warnings)

@@ -9,7 +9,6 @@ import re
 
 import pandas as pd
 
-DEFAULT_CATEGORY = "Uncategorized"
 MISSING_TOKENS = {"", "nan", "none", "null", "nil", "n/a", "na", "#n/a", "-", "--", "?"}
 
 _SPACES = re.compile(r"\s+")
@@ -32,7 +31,7 @@ def title_label(value: str) -> str:
     return " ".join(w[:1].upper() + w[1:].lower() for w in value.split(" "))
 
 
-def normalise_labels(df: pd.DataFrame, default_category: str = DEFAULT_CATEGORY) -> dict[str, int]:
+def normalise_labels(df: pd.DataFrame, default_category: str | None = None) -> dict[str, int]:
     """Clean description/category/payment_method in place and return fix counters."""
     fixes = {"text_trimmed": 0, "categories_normalised": 0, "missing_category_filled": 0}
 
@@ -46,9 +45,10 @@ def normalise_labels(df: pd.DataFrame, default_category: str = DEFAULT_CATEGORY)
             fixes["categories_normalised"] = int(((titled != df[col]) & (df[col] != "")).sum())
         df[col] = titled
 
-    blank = df["category"] == ""
-    fixes["missing_category_filled"] = int(blank.sum())
-    df.loc[blank, "category"] = default_category
+    if default_category:
+        blank = df["category"] == ""
+        fixes["missing_category_filled"] = int(blank.sum())
+        df.loc[blank, "category"] = default_category
     return fixes
 
 
@@ -121,6 +121,7 @@ def parse_amount(text: str) -> float | None:
 # ------------------------------------------------------------------ dates
 
 _EXCEL_EPOCH = pd.Timestamp("1899-12-30")
+_YEAR_FIRST = re.compile(r"^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}")
 _MIN_YEAR, _MAX_YEAR = 1900, 2100
 
 
@@ -135,7 +136,9 @@ def parse_date(text: str, dayfirst: bool = False) -> pd.Timestamp | None:
         elif value.isdigit() and 4 <= len(value) <= 6:
             ts = _EXCEL_EPOCH + pd.Timedelta(days=int(value))  # Excel serial number
         else:
-            ts = pd.to_datetime(value, dayfirst=dayfirst, format="mixed")
+            # Year-first (ISO-style) dates are unambiguous; never read them day-first.
+            first = False if _YEAR_FIRST.match(value) else dayfirst
+            ts = pd.to_datetime(value, dayfirst=first, format="mixed")
     except (ValueError, OverflowError, TypeError):
         return None
     if ts is pd.NaT or pd.isna(ts):
@@ -164,6 +167,7 @@ DROP_REASONS = (
     "invalid_date",
     "missing_amount",
     "invalid_amount",
+    "missing_category",
     "non_positive_amount",
     "duplicate",
 )
@@ -175,7 +179,7 @@ _DEDUPE_COLUMNS = ["date", "amount", "category", "description", "payment_method"
 class CleanOptions:
     dayfirst: bool = False
     drop_duplicates: bool = True
-    default_category: str = DEFAULT_CATEGORY
+    default_category: str | None = None  # None: rows without a category are dropped
 
 
 def clean_table(
@@ -189,7 +193,7 @@ def clean_table(
     opts = options or CleanOptions()
     df = raw.copy()
     rows_before = len(df)
-    fixes = normalise_labels(df, opts.default_category.strip() or DEFAULT_CATEGORY)
+    fixes = normalise_labels(df, (opts.default_category or "").strip() or None)
 
     raw_date = df["date"].fillna("").astype(str).str.strip()
     raw_amount = df["amount"].fillna("").astype(str).str.strip()
@@ -208,6 +212,7 @@ def clean_table(
     mark(df["date"].isna(), "invalid_date", raw_date)
     mark(raw_amount == "", "missing_amount", raw_amount)
     mark(df["amount"].isna(), "invalid_amount", raw_amount)
+    mark(df["category"] == "", "missing_category", df["description"])
     mark(df["amount"].fillna(1) <= 0, "non_positive_amount", raw_amount)
 
     keep = reason == ""
@@ -226,7 +231,7 @@ def clean_table(
     ]
 
     clean = df.loc[keep, _DEDUPE_COLUMNS].copy()
-    clean["amount"] = clean["amount"].astype(float)
+    clean["amount"] = clean["amount"].astype(float).round(2)
     clean = clean.sort_values("date", kind="stable").reset_index(drop=True)
 
     if clean.empty:

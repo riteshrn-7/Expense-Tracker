@@ -24,7 +24,7 @@ class CleaningReport(BaseModel):
 class CleanRequest(BaseModel):
     dayfirst: bool = False
     drop_duplicates: bool = True
-    default_category: str = Field(default="Uncategorized", max_length=60)
+    default_category: str | None = Field(default=None, max_length=60)
 
 
 class DatasetInfo(BaseModel):

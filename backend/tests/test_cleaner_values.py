@@ -92,3 +92,10 @@ def test_parse_dates_series():
     out = parse_dates(pd.Series(["2026-01-05", "bad", "2026-01-05", ""]))
     assert out.notna().tolist() == [True, False, True, False]
     assert out.iloc[0] == pd.Timestamp("2026-01-05")
+
+
+def test_iso_dates_are_never_read_day_first():
+    """Regression: dayfirst=True must not turn 2024-01-07 into 7 January-as-1-July."""
+    assert parse_date("2024-01-07", dayfirst=True) == pd.Timestamp("2024-01-07")
+    assert parse_date("2024/01/07", dayfirst=True) == pd.Timestamp("2024-01-07")
+    assert parse_date("2024-12-01 10:30:00", dayfirst=True) == pd.Timestamp("2024-12-01")

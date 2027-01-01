@@ -2,8 +2,8 @@
 
 import re
 
-REQUIRED = ("date", "amount")
-OPTIONAL = ("category", "description", "payment_method")
+REQUIRED = ("date", "amount", "category")
+OPTIONAL = ("description", "payment_method")
 CANONICAL = ("date", "amount", "category", "description", "payment_method")
 
 ALIASES: dict[str, tuple[str, ...]] = {
