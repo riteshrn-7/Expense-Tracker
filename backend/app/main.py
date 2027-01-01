@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import APP_VERSION, Settings, get_settings
 from app.errors import register_error_handlers
@@ -36,6 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
     register_error_handlers(app)
     app.include_router(api)
+    if settings.frontend_dir and settings.frontend_dir.is_dir():
+        # Mounted last so every /api/v1 route wins; gives one-command local runs.
+        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 
 

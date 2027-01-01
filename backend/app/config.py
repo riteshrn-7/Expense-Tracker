@@ -1,10 +1,12 @@
 """Application settings, overridable through EXPENSE_* environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_VERSION = "1.0.0"
+DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 
 class Settings(BaseSettings):
@@ -17,6 +19,7 @@ class Settings(BaseSettings):
     currency_code: str = "INR"
     currency_symbol: str = "₹"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    frontend_dir: Path | None = DEFAULT_FRONTEND_DIR  # set EXPENSE_FRONTEND_DIR="" to disable
 
     @property
     def max_upload_bytes(self) -> int:
