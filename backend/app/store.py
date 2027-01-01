@@ -9,7 +9,18 @@ from datetime import UTC, datetime
 
 import pandas as pd
 
-from app.errors import DatasetNotFound
+from app.errors import DatasetNotFound, ReportNotFound
+
+MAX_REPORTS_PER_DATASET = 5
+
+
+@dataclass
+class Report:
+    id: str
+    dataset_id: str
+    filename: str
+    pdf: bytes
+    created_at: datetime
 
 
 @dataclass
@@ -24,6 +35,7 @@ class Dataset:
     updated_at: datetime
     clean: pd.DataFrame | None = None
     cleaning_report: dict | None = None
+    reports: dict[str, Report] = field(default_factory=dict, repr=False)
     last_access: float = field(default=0.0, repr=False)
 
     @property
@@ -112,3 +124,24 @@ class DatasetStore:
         with self._lock:
             self._evict_expired()
             return sorted(self._items.values(), key=lambda d: d.created_at, reverse=True)
+
+    def add_report(self, dataset_id: str, filename: str, pdf: bytes) -> Report:
+        with self._lock:
+            ds = self.get(dataset_id)
+            report = Report(uuid.uuid4().hex, ds.id, filename, pdf, datetime.now(UTC))
+            ds.reports[report.id] = report
+            while len(ds.reports) > MAX_REPORTS_PER_DATASET:  # keep memory bounded
+                del ds.reports[next(iter(ds.reports))]
+            return report
+
+    def get_report(self, report_id: str) -> Report:
+        with self._lock:
+            self._evict_expired()
+            for ds in self._items.values():
+                if report_id in ds.reports:
+                    ds.last_access = self._clock()
+                    return ds.reports[report_id]
+            raise ReportNotFound(
+                "That report does not exist or has expired. Generate it again.",
+                {"report_id": report_id},
+            )

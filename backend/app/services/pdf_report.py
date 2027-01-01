@@ -2,6 +2,7 @@
 
 import io
 import os
+import threading
 from datetime import date, datetime
 from xml.sax.saxutils import escape
 
@@ -33,6 +34,7 @@ from app.services.formatting import format_money, format_percent
 GREEN, INK, MUTED, RULE, SOFT = (
     colors.HexColor(c) for c in ("#1f6b4a", "#1d2a26", "#66736e", "#dfe4e1", "#f4f6f5")
 )
+_BUILD_LOCK = threading.Lock()  # matplotlib's pyplot state is process-global
 PAGE_W, PAGE_H = A4
 MARGIN = 18 * mm
 CONTENT_W = PAGE_W - 2 * MARGIN
@@ -191,6 +193,30 @@ def build_report(
     generated_at: datetime | None = None,
 ) -> bytes:
     """Render the PDF for the (already filtered) cleaned rows ``df`` and return its bytes."""
+    with _BUILD_LOCK:
+        return _build_report(
+            df,
+            filename=filename,
+            filters=filters,
+            cleaning=cleaning,
+            warnings=warnings,
+            symbol=symbol,
+            code=code,
+            generated_at=generated_at,
+        )
+
+
+def _build_report(
+    df,
+    *,
+    filename: str,
+    filters: dict,
+    cleaning: dict | None,
+    warnings: list[str] | None,
+    symbol: str,
+    code: str,
+    generated_at: datetime | None,
+) -> bytes:
     _register_fonts()
     st = _styles()
     data = analytics.dashboard_bundle(df)

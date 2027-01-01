@@ -1,6 +1,6 @@
 """Pydantic models: the API contract in code (see docs/api-contract.md)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -58,3 +58,24 @@ class PreviewResponse(BaseModel):
     offset: int
     columns: list[str]
     rows: list[dict[str, Any]]
+
+
+class ReportRequest(BaseModel):
+    start_date: date | None = None
+    end_date: date | None = None
+    categories: list[str] = Field(default_factory=list)
+    currency_code: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=3,
+        description="ISO code; defaults to the server setting.",
+    )
+
+
+class ReportMetadata(BaseModel):
+    report_id: str
+    dataset_id: str
+    filename: str
+    size_bytes: int
+    created_at: datetime
+    download_url: str

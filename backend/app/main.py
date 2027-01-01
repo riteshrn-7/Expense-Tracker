@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import APP_VERSION, Settings, get_settings
 from app.errors import register_error_handlers
-from app.routers import analytics, datasets
+from app.routers import analytics, datasets, reports
 from app.store import DatasetStore
 
 api = APIRouter(prefix="/api/v1")
@@ -18,6 +18,7 @@ def health() -> dict:
 
 api.include_router(datasets.router)
 api.include_router(analytics.router)
+api.include_router(reports.router)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
