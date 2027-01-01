@@ -92,3 +92,18 @@ def monthly_by_category(df: pd.DataFrame) -> dict:
         "periods": [str(m) for m in months],
         "series": [{"category": str(c), "totals": [money(v) for v in pivot[c]]} for c in order],
     }
+
+
+def dashboard_bundle(df: pd.DataFrame) -> dict:
+    """Every aggregate the dashboard and the PDF report need, computed once."""
+    from app.services import calculations
+
+    return {
+        "summary": calculations.summary(df),
+        "statistics": calculations.statistics(df),
+        "by_category": breakdown(df, "category"),
+        "by_payment_method": breakdown(df, "payment_method"),
+        "by_month": {**trends(df, "monthly"), **monthly_by_category(df)},
+        "trend": trends(df, "daily"),
+        "top_expenses": top_expenses(df, 10),
+    }

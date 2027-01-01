@@ -16,6 +16,12 @@ def test_title_label():
     assert title_label("") == ""
 
 
+def test_known_acronyms_stay_upper_case():
+    assert title_label("upi") == "UPI"
+    assert title_label("Net banking via neft") == "Net Banking Via NEFT"
+    assert title_label("atm withdrawal") == "ATM Withdrawal"
+
+
 def test_normalise_labels_merges_case_variants_and_fills_when_asked():
     df = pd.DataFrame(
         {

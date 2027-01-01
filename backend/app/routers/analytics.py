@@ -126,11 +126,5 @@ def dashboard(dataset_id: str, store: StoreDep, filters: FiltersDep) -> dict:
         "filename": ds.filename,
         "filters": filters.as_dict(),
         "available_categories": sorted(ds.clean["category"].unique()),
-        "summary": calculations.summary(df),
-        "statistics": calculations.statistics(df),
-        "by_category": analytics.breakdown(df, "category"),
-        "by_payment_method": analytics.breakdown(df, "payment_method"),
-        "by_month": {**analytics.trends(df, "monthly"), **analytics.monthly_by_category(df)},
-        "trend": analytics.trends(df, "daily"),
-        "top_expenses": analytics.top_expenses(df, 10),
+        **analytics.dashboard_bundle(df),
     }

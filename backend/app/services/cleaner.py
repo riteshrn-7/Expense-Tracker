@@ -26,9 +26,30 @@ def normalise_text(series: pd.Series) -> tuple[pd.Series, int]:
     return cleaned, changed
 
 
+ACRONYMS = {
+    "UPI",
+    "NEFT",
+    "IMPS",
+    "RTGS",
+    "ATM",
+    "EMI",
+    "NFC",
+    "SIP",
+    "GST",
+    "EV",
+    "TV",
+    "SMS",
+    "ID",
+}
+
+
+def _title_word(word: str) -> str:
+    return word.upper() if word.upper() in ACRONYMS else word[:1].upper() + word[1:].lower()
+
+
 def title_label(value: str) -> str:
-    """'food & DRINK' -> 'Food & Drink'; keeps apostrophes sane ("mcdonald's" -> "Mcdonald's")."""
-    return " ".join(w[:1].upper() + w[1:].lower() for w in value.split(" "))
+    """'food & DRINK' -> 'Food & Drink'; 'upi' -> 'UPI'; keeps apostrophes sane."""
+    return " ".join(_title_word(w) for w in value.split(" "))
 
 
 def normalise_labels(df: pd.DataFrame, default_category: str | None = None) -> dict[str, int]:
