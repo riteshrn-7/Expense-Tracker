@@ -16,7 +16,9 @@ class Clock:
 
 
 def add(store, name="a.csv"):
-    return store.add(filename=name, fmt="csv", raw=pd.DataFrame({"x": [1]}), column_mapping={}, warnings=[])
+    return store.add(
+        filename=name, fmt="csv", raw=pd.DataFrame({"x": [1]}), column_mapping={}, warnings=[]
+    )
 
 
 def test_add_get_delete():
@@ -42,7 +44,7 @@ def test_ttl_expiry_uses_last_access():
     s = DatasetStore(10, 5, clock)
     ds = add(s)
     clock.t = 8
-    s.get(ds.id)          # refreshes the timer
+    s.get(ds.id)  # refreshes the timer
     clock.t = 15
     assert s.get(ds.id) is ds
     clock.t = 30
@@ -54,9 +56,12 @@ def test_ttl_expiry_uses_last_access():
 def test_capacity_evicts_least_recently_used():
     clock = Clock()
     s = DatasetStore(1000, 2, clock)
-    a = add(s, "a"); clock.t = 1
-    b = add(s, "b"); clock.t = 2
-    s.get(a.id); clock.t = 3
+    a = add(s, "a")
+    clock.t = 1
+    b = add(s, "b")
+    clock.t = 2
+    s.get(a.id)
+    clock.t = 3
     c = add(s, "c")
     ids = {d.id for d in s.list()}
     assert ids == {a.id, c.id} and b.id not in ids

@@ -1,4 +1,5 @@
 """Application errors and the handlers that turn them into the uniform error body."""
+
 import logging
 from typing import Any
 
@@ -45,12 +46,19 @@ def error_body(code: str, message: str, details: dict[str, Any] | None = None) -
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError):
-        return JSONResponse(error_body(exc.code, exc.message, exc.details), status_code=exc.status_code)
+        return JSONResponse(
+            error_body(exc.code, exc.message, exc.details), status_code=exc.status_code
+        )
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError):
         problems = [
-            {"field": ".".join(str(p) for p in e["loc"] if p not in ("body", "query", "path", "form")), "message": e["msg"]}
+            {
+                "field": ".".join(
+                    str(p) for p in e["loc"] if p not in ("body", "query", "path", "form")
+                ),
+                "message": e["msg"],
+            }
             for e in exc.errors()
         ]
         return JSONResponse(

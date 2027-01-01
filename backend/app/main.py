@@ -1,4 +1,5 @@
 """FastAPI application factory."""
+
 from fastapi import APIRouter, FastAPI
 
 from app.config import APP_VERSION, Settings, get_settings

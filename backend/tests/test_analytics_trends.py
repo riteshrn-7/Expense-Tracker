@@ -38,7 +38,11 @@ def test_daily_fills_every_day(df):
 def test_weekly_is_labelled_by_monday(df):
     pts = trends(df, "weekly")["points"]
     assert pts[0] == {"period": "2025-12-29", "total": 15.5, "count": 2}  # Jan 1 2026 is a Thursday
-    assert pts[1]["period"] == "2026-01-05" and pts[2]["period"] == "2026-01-12" and pts[2]["total"] == 40.0
+    assert (
+        pts[1]["period"] == "2026-01-05"
+        and pts[2]["period"] == "2026-01-12"
+        and pts[2]["total"] == 40.0
+    )
     assert all(pd.Timestamp(p["period"]).weekday() == 0 for p in pts)
     assert sum(p["total"] for p in pts) == pytest.approx(155.5)
 
@@ -51,5 +55,10 @@ def test_invalid_granularity(df):
 def test_top_expenses_order_and_limit(df):
     items = top_expenses(df, 2)["items"]
     assert [i["amount"] for i in items] == [100.0, 40.0]
-    assert items[0] == {"date": "2026-03-02", "amount": 100.0, "category": "Rent", "description": "d"}
+    assert items[0] == {
+        "date": "2026-03-02",
+        "amount": 100.0,
+        "category": "Rent",
+        "description": "d",
+    }
     assert len(top_expenses(df, 50)["items"]) == 4

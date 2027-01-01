@@ -4,6 +4,7 @@ Built up in stages: text and labels (this section), amounts and dates, then row
 dropping and the report. Every function returns counts so the report can say exactly
 what was changed.
 """
+
 import re
 
 import pandas as pd
@@ -159,7 +160,12 @@ from app.errors import NoValidRows  # noqa: E402
 from app.services.validator import ROW_COLUMN  # noqa: E402
 
 DROP_REASONS = (
-    "missing_date", "invalid_date", "missing_amount", "invalid_amount", "non_positive_amount", "duplicate",
+    "missing_date",
+    "invalid_date",
+    "missing_amount",
+    "invalid_amount",
+    "non_positive_amount",
+    "duplicate",
 )
 MAX_REPORTED_DROPS = 200
 _DEDUPE_COLUMNS = ["date", "amount", "category", "description", "payment_method"]
@@ -172,7 +178,9 @@ class CleanOptions:
     default_category: str = DEFAULT_CATEGORY
 
 
-def clean_table(raw: pd.DataFrame, options: CleanOptions | None = None) -> tuple[pd.DataFrame, dict]:
+def clean_table(
+    raw: pd.DataFrame, options: CleanOptions | None = None
+) -> tuple[pd.DataFrame, dict]:
     """Clean a validated table. Returns ``(clean_df, report)``.
 
     ``clean_df`` has columns date (datetime64), amount (float), category, description,

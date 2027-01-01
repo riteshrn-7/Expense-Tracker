@@ -11,8 +11,14 @@ def dump(obj) -> bytes:
 
 
 def test_list_of_objects_with_native_types():
-    t = parse_json(dump([{"date": "2026-01-01", "amount": 12.5, "category": "Food"},
-                         {"date": "2026-01-02", "amount": 3, "note": None}]))
+    t = parse_json(
+        dump(
+            [
+                {"date": "2026-01-01", "amount": 12.5, "category": "Food"},
+                {"date": "2026-01-02", "amount": 3, "note": None},
+            ]
+        )
+    )
     assert t.fmt == "json"
     assert list(t.df.columns) == ["date", "amount", "category", "note"]
     assert t.df.iloc[0].tolist() == ["2026-01-01", "12.5", "Food", ""]
@@ -40,7 +46,7 @@ def test_nested_values_are_serialised():
     assert t.df.iloc[0]["tags"] == '["a", "b"]'
 
 
-@pytest.mark.parametrize("raw", [b"", b"[]", b"{\"expenses\": []}"])
+@pytest.mark.parametrize("raw", [b"", b"[]", b'{"expenses": []}'])
 def test_empty_json(raw):
     with pytest.raises(EmptyFile):
         parse_json(raw)

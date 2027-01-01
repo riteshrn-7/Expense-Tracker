@@ -11,8 +11,11 @@ def test_upload_csv_returns_raw_dataset_with_preview(client):
     assert body["column_mapping"]["Payment Method"] == "payment_method"
     assert body["cleaning"] is None
     assert body["preview"][0] == {
-        "date": "2026-01-05", "amount": "12.50", "category": "food",
-        "description": "Lunch", "payment_method": "card",
+        "date": "2026-01-05",
+        "amount": "12.50",
+        "category": "food",
+        "description": "Lunch",
+        "payment_method": "card",
     }
     assert len(body["dataset_id"]) == 32
 

@@ -5,13 +5,13 @@ from app.config import Settings
 from app.main import create_app
 
 CSV = (
-    "Date,Amount,Category,Description,Payment Method\n"
-    "2026-01-05,12.50,food,Lunch,card\n"
-    "2026-01-06,\"1,200.00\",Rent,January rent,bank\n"
-    "2026-01-07,45.25,Travel,Taxi,cash\n"
-    "2026-01-07,45.25,Travel,Taxi,cash\n"
-    "bad-date,5,Food,,\n"
-).encode()
+    b"Date,Amount,Category,Description,Payment Method\n"
+    b"2026-01-05,12.50,food,Lunch,card\n"
+    b'2026-01-06,"1,200.00",Rent,January rent,bank\n'
+    b"2026-01-07,45.25,Travel,Taxi,cash\n"
+    b"2026-01-07,45.25,Travel,Taxi,cash\n"
+    b"bad-date,5,Food,,\n"
+)
 
 
 @pytest.fixture

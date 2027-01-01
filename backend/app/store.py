@@ -1,10 +1,11 @@
 """Thread-safe in-memory dataset store with TTL expiry and a capacity cap."""
+
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Callable
+from datetime import UTC, datetime
 
 import pandas as pd
 
@@ -34,7 +35,9 @@ class Dataset:
 
 
 class DatasetStore:
-    def __init__(self, ttl_seconds: float, max_datasets: int, clock: Callable[[], float] = time.monotonic):
+    def __init__(
+        self, ttl_seconds: float, max_datasets: int, clock: Callable[[], float] = time.monotonic
+    ):
         self._ttl = ttl_seconds
         self._max = max_datasets
         self._clock = clock
@@ -46,16 +49,29 @@ class DatasetStore:
         for key in [k for k, d in self._items.items() if now - d.last_access > self._ttl]:
             del self._items[key]
 
-    def add(self, *, filename: str, fmt: str, raw: pd.DataFrame, column_mapping: dict[str, str],
-            warnings: list[str]) -> Dataset:
+    def add(
+        self,
+        *,
+        filename: str,
+        fmt: str,
+        raw: pd.DataFrame,
+        column_mapping: dict[str, str],
+        warnings: list[str],
+    ) -> Dataset:
         with self._lock:
             self._evict_expired()
             while len(self._items) >= self._max:  # drop the least recently used
                 oldest = min(self._items.values(), key=lambda d: d.last_access)
                 del self._items[oldest.id]
             ds = Dataset(
-                id=uuid.uuid4().hex, filename=filename, fmt=fmt, raw=raw, column_mapping=column_mapping,
-                warnings=warnings, created_at=datetime.now(timezone.utc), last_access=self._clock(),
+                id=uuid.uuid4().hex,
+                filename=filename,
+                fmt=fmt,
+                raw=raw,
+                column_mapping=column_mapping,
+                warnings=warnings,
+                created_at=datetime.now(UTC),
+                last_access=self._clock(),
             )
             self._items[ds.id] = ds
             return ds

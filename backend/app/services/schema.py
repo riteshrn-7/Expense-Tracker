@@ -1,4 +1,5 @@
 """Canonical expense columns and header alias matching."""
+
 import re
 
 REQUIRED = ("date", "amount")
@@ -6,11 +7,54 @@ OPTIONAL = ("category", "description", "payment_method")
 CANONICAL = ("date", "amount", "category", "description", "payment_method")
 
 ALIASES: dict[str, tuple[str, ...]] = {
-    "date": ("date", "transaction date", "txn date", "expense date", "posted date", "day", "datetime", "timestamp"),
-    "amount": ("amount", "cost", "price", "total", "expense", "expense amount", "value", "spent", "debit", "sum"),
+    "date": (
+        "date",
+        "transaction date",
+        "txn date",
+        "expense date",
+        "posted date",
+        "day",
+        "datetime",
+        "timestamp",
+    ),
+    "amount": (
+        "amount",
+        "cost",
+        "price",
+        "total",
+        "expense",
+        "expense amount",
+        "value",
+        "spent",
+        "debit",
+        "sum",
+    ),
     "category": ("category", "type", "expense category", "expense type", "group", "tag", "head"),
-    "description": ("description", "details", "detail", "notes", "note", "memo", "merchant", "vendor", "payee", "item", "narration", "remarks"),
-    "payment_method": ("payment method", "payment", "payment mode", "payment type", "paid by", "method", "account", "card", "mode"),
+    "description": (
+        "description",
+        "details",
+        "detail",
+        "notes",
+        "note",
+        "memo",
+        "merchant",
+        "vendor",
+        "payee",
+        "item",
+        "narration",
+        "remarks",
+    ),
+    "payment_method": (
+        "payment method",
+        "payment",
+        "payment mode",
+        "payment type",
+        "paid by",
+        "method",
+        "account",
+        "card",
+        "mode",
+    ),
 }
 
 

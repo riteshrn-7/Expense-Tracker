@@ -7,7 +7,9 @@ def test_normalise_header_handles_case_bom_and_separators():
 
 
 def test_map_columns_uses_aliases():
-    mapping, ignored = map_columns(["Transaction Date", "Cost", "Type", "Notes", "Paid By", "Receipt #"])
+    mapping, ignored = map_columns(
+        ["Transaction Date", "Cost", "Type", "Notes", "Paid By", "Receipt #"]
+    )
     assert mapping == {
         "Transaction Date": "date",
         "Cost": "amount",

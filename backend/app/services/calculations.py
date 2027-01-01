@@ -1,4 +1,5 @@
 """Headline numbers for a cleaned expense table (columns: date, amount, category, ...)."""
+
 import pandas as pd
 
 
@@ -7,7 +8,10 @@ def money(value: float) -> float:
 
 
 def date_range(df: pd.DataFrame) -> dict[str, str]:
-    return {"start": df["date"].min().date().isoformat(), "end": df["date"].max().date().isoformat()}
+    return {
+        "start": df["date"].min().date().isoformat(),
+        "end": df["date"].max().date().isoformat(),
+    }
 
 
 def summary(df: pd.DataFrame) -> dict:
@@ -27,6 +31,9 @@ def summary(df: pd.DataFrame) -> dict:
         "max": money(amounts.max()),
         "average_per_day": money(total / days),
         "days": int(days),
-        "highest_category": {"name": str(by_category.index[0]), "total": money(by_category.iloc[0])},
+        "highest_category": {
+            "name": str(by_category.index[0]),
+            "total": money(by_category.iloc[0]),
+        },
         "date_range": date_range(df),
     }

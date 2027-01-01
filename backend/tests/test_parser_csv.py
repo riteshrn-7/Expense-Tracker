@@ -21,7 +21,10 @@ def test_delimiter_sniffing(delim):
 
 
 def test_bom_and_cp1252_and_utf16():
-    assert list(parse_csv("\ufeffdate,amount\n2026-01-01,1\n".encode("utf-8")).df.columns) == ["date", "amount"]
+    assert list(parse_csv("\ufeffdate,amount\n2026-01-01,1\n".encode("utf-8")).df.columns) == [
+        "date",
+        "amount",
+    ]
     t = parse_csv("date,amount,description\n2026-01-01,1,Café\n".encode("cp1252"))
     assert t.df.iloc[0]["description"] == "Café"
     t = parse_csv("date,amount\n2026-01-01,1\n".encode("utf-16"))

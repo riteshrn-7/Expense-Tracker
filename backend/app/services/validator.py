@@ -1,4 +1,5 @@
 """Structural validation: can this table be treated as expense data at all?"""
+
 from dataclasses import dataclass, field
 
 import pandas as pd

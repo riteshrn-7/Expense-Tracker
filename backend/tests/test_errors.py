@@ -27,7 +27,11 @@ def test_app_error_uses_uniform_body():
     r = build_client().get("/missing")
     assert r.status_code == 404
     assert r.json() == {
-        "error": {"code": "DATASET_NOT_FOUND", "message": "No such dataset.", "details": {"dataset_id": "abc"}}
+        "error": {
+            "code": "DATASET_NOT_FOUND",
+            "message": "No such dataset.",
+            "details": {"dataset_id": "abc"},
+        }
     }
 
 

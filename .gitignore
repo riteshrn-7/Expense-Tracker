@@ -12,3 +12,18 @@ htmlcov/
 .vscode/
 /tmp/
 *.log
+# Python
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+# Env / secrets
+.env.*
+!.env.example
+# App data
+backend/data/
+*.parquet
+# Node
+node_modules/
+frontend/dist/
+# OS / editor

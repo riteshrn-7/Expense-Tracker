@@ -21,7 +21,9 @@ def test_dispatch_by_extension(name, content, fmt):
     assert parse_file(name, content, LIMIT).fmt == fmt
 
 
-@pytest.mark.parametrize("name", ["notes.txt", "report.pdf", "data", None, "archive.csv.zip", "x.xlsm"])
+@pytest.mark.parametrize(
+    "name", ["notes.txt", "report.pdf", "data", None, "archive.csv.zip", "x.xlsm"]
+)
 def test_unsupported_types(name):
     with pytest.raises(UnsupportedFileType) as exc:
         parse_file(name, b"abc", LIMIT)

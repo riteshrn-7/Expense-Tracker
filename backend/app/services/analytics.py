@@ -1,4 +1,5 @@
 """Breakdowns, trends and rankings over a cleaned expense table."""
+
 import pandas as pd
 
 from app.services.calculations import money
@@ -28,7 +29,11 @@ def breakdown(df: pd.DataFrame, column: str) -> dict:
     return {"total": money(total), "items": items}
 
 
-GRANULARITIES = {"daily": ("D", "%Y-%m-%d"), "weekly": ("W-MON", "%Y-%m-%d"), "monthly": ("MS", "%Y-%m")}
+GRANULARITIES = {
+    "daily": ("D", "%Y-%m-%d"),
+    "weekly": ("W-MON", "%Y-%m-%d"),
+    "monthly": ("MS", "%Y-%m"),
+}
 
 
 def trends(df: pd.DataFrame, granularity: str = "monthly") -> dict:
@@ -47,7 +52,11 @@ def trends(df: pd.DataFrame, granularity: str = "monthly") -> dict:
         grouped = series.resample(rule)
     agg = grouped.agg(["sum", "count"])
     points = [
-        {"period": idx.strftime(label_format), "total": money(row["sum"]), "count": int(row["count"])}
+        {
+            "period": idx.strftime(label_format),
+            "total": money(row["sum"]),
+            "count": int(row["count"]),
+        }
         for idx, row in agg.iterrows()
     ]
     return {"granularity": granularity, "points": points}

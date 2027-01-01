@@ -1,4 +1,5 @@
 """Pydantic models: the API contract in code (see docs/API.md)."""
+
 from datetime import datetime
 from typing import Any
 

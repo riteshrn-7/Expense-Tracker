@@ -3,6 +3,7 @@
 Every parser returns values as text so the cleaner has a single code path.
 Parsers never guess at meaning; they only read the file faithfully.
 """
+
 import csv
 import io
 from dataclasses import dataclass, field
@@ -59,7 +60,11 @@ def parse_csv(content: bytes) -> ParsedTable:
         raise EmptyFile("The CSV file is empty.")
     delimiter = _sniff_delimiter("\n".join(text.splitlines()[:20]))
     try:
-        rows = [r for r in csv.reader(io.StringIO(text), delimiter=delimiter) if any(c.strip() for c in r)]
+        rows = [
+            r
+            for r in csv.reader(io.StringIO(text), delimiter=delimiter)
+            if any(c.strip() for c in r)
+        ]
     except csv.Error as exc:
         raise ParseError(f"The CSV file could not be read: {exc}") from exc
     if not rows:
@@ -70,7 +75,10 @@ def parse_csv(content: bytes) -> ParsedTable:
     warnings: list[str] = []
     ragged = sum(1 for r in body if len(r) != width)
     if ragged:
-        warnings.append(f"{ragged} row(s) had a different number of fields than the header and were padded or trimmed.")
+        warnings.append(
+            f"{ragged} row(s) had a different number of fields than the header "
+            "and were padded or trimmed."
+        )
     fixed = [(r + [""] * width)[:width] for r in body]
     df = pd.DataFrame(fixed, columns=[h.strip() for h in header], dtype=str)
     return ParsedTable(df=df, fmt="csv", warnings=warnings)
@@ -141,7 +149,7 @@ _JSON_WRAPPER_KEYS = ("expenses", "data", "records", "transactions", "items", "r
 def _records_from_json(data: object) -> list[dict]:
     if isinstance(data, list):
         if data and not all(isinstance(r, dict) for r in data):
-            raise ParseError("JSON must be a list of objects, e.g. [{\"date\": ..., \"amount\": ...}].")
+            raise ParseError('JSON must be a list of objects, e.g. [{"date": ..., "amount": ...}].')
         return data
     if isinstance(data, dict):
         for key in _JSON_WRAPPER_KEYS:
@@ -150,8 +158,12 @@ def _records_from_json(data: object) -> list[dict]:
         # column-oriented: {"date": [...], "amount": [...]}
         if data and all(isinstance(v, list) for v in data.values()):
             length = max(len(v) for v in data.values())
-            return [{k: (v[i] if i < len(v) else None) for k, v in data.items()} for i in range(length)]
-    raise ParseError("Unrecognised JSON structure. Use a list of objects or an object with an 'expenses' list.")
+            return [
+                {k: (v[i] if i < len(v) else None) for k, v in data.items()} for i in range(length)
+            ]
+    raise ParseError(
+        "Unrecognised JSON structure. Use a list of objects or an object with an 'expenses' list."
+    )
 
 
 def parse_json(content: bytes) -> ParsedTable:
@@ -167,7 +179,9 @@ def parse_json(content: bytes) -> ParsedTable:
         try:
             data = [json.loads(line) for line in text.splitlines() if line.strip()]
         except json.JSONDecodeError as exc:
-            raise ParseError(f"The file is not valid JSON (line {exc.lineno}, column {exc.colno}).") from exc
+            raise ParseError(
+                f"The file is not valid JSON (line {exc.lineno}, column {exc.colno})."
+            ) from exc
     records = _records_from_json(data)
     if not records:
         raise EmptyFile("The JSON file contains no records.")
@@ -177,10 +191,15 @@ def parse_json(content: bytes) -> ParsedTable:
             if key not in columns:
                 columns.append(key)
     rows = [
-        [json.dumps(rec[c]) if isinstance(rec.get(c), (dict, list)) else to_text(rec.get(c)) for c in columns]
+        [
+            json.dumps(rec[c]) if isinstance(rec.get(c), (dict, list)) else to_text(rec.get(c))
+            for c in columns
+        ]
         for rec in records
     ]
-    return ParsedTable(df=pd.DataFrame(rows, columns=[str(c).strip() for c in columns], dtype=str), fmt="json")
+    return ParsedTable(
+        df=pd.DataFrame(rows, columns=[str(c).strip() for c in columns], dtype=str), fmt="json"
+    )
 
 
 SUPPORTED_EXTENSIONS = {"csv": parse_csv, "xlsx": parse_xlsx, "xls": parse_xls, "json": parse_json}

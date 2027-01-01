@@ -17,11 +17,13 @@ def test_title_label():
 
 
 def test_normalise_labels_merges_case_variants_and_fills_missing():
-    df = pd.DataFrame({
-        "description": [" a  b ", "x", "y", "z"],
-        "category": ["food", "FOOD ", "Food", ""],
-        "payment_method": ["CARD", "card", "", "Cash"],
-    })
+    df = pd.DataFrame(
+        {
+            "description": [" a  b ", "x", "y", "z"],
+            "category": ["food", "FOOD ", "Food", ""],
+            "payment_method": ["CARD", "card", "", "Cash"],
+        }
+    )
     fixes = normalise_labels(df)
     assert df["category"].tolist() == ["Food", "Food", "Food", "Uncategorized"]
     assert df["payment_method"].tolist() == ["Card", "Card", "", "Cash"]

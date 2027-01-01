@@ -17,14 +17,14 @@ def raw(rows):
 GOOD = [
     ["2026-01-03", "$1,200.00", "rent", " January rent ", "bank"],
     ["2026-01-01", "12.5", "FOOD", "Lunch", "Card"],
-    ["2026-01-01", "12.50", "Food", "Lunch", "card"],     # duplicate after cleaning
+    ["2026-01-01", "12.50", "Food", "Lunch", "card"],  # duplicate after cleaning
     ["2026-01-02", "7", "", "", ""],
-    ["", "5", "Food", "", ""],                           # missing date
-    ["31-31-2026", "5", "Food", "", ""],                 # invalid date
-    ["2026-01-04", "", "Food", "", ""],                  # missing amount
-    ["2026-01-04", "abc", "Food", "", ""],               # invalid amount
-    ["2026-01-04", "(15)", "Food", "", ""],              # negative
-    ["2026-01-04", "0", "Food", "", ""],                 # zero
+    ["", "5", "Food", "", ""],  # missing date
+    ["31-31-2026", "5", "Food", "", ""],  # invalid date
+    ["2026-01-04", "", "Food", "", ""],  # missing amount
+    ["2026-01-04", "abc", "Food", "", ""],  # invalid amount
+    ["2026-01-04", "(15)", "Food", "", ""],  # negative
+    ["2026-01-04", "0", "Food", "", ""],  # zero
 ]
 
 
@@ -35,11 +35,19 @@ def test_full_cleaning_and_report():
     assert df["date"].is_monotonic_increasing
     assert df["amount"].dtype == float
     assert rep["dropped"] == {
-        "missing_date": 1, "invalid_date": 1, "missing_amount": 1, "invalid_amount": 1,
-        "non_positive_amount": 2, "duplicate": 1,
+        "missing_date": 1,
+        "invalid_date": 1,
+        "missing_amount": 1,
+        "invalid_amount": 1,
+        "non_positive_amount": 2,
+        "duplicate": 1,
     }
     reasons = {(d["row"], d["reason"]) for d in rep["dropped_rows"]}
-    assert (4, "duplicate") in reasons and (6, "missing_date") in reasons and (7, "invalid_date") in reasons
+    assert (
+        (4, "duplicate") in reasons
+        and (6, "missing_date") in reasons
+        and (7, "invalid_date") in reasons
+    )
     assert next(d for d in rep["dropped_rows"] if d["row"] == 7)["value"] == "31-31-2026"
     assert df.loc[df["amount"] == 7, "category"].iloc[0] == "Uncategorized"
     assert set(df["category"]) == {"Rent", "Food", "Uncategorized"}
@@ -59,7 +67,9 @@ def test_dayfirst_option():
 
 
 def test_custom_default_category():
-    df, _ = clean_table(raw([["2026-01-01", "1", "", "", ""]]), CleanOptions(default_category="Misc"))
+    df, _ = clean_table(
+        raw([["2026-01-01", "1", "", "", ""]]), CleanOptions(default_category="Misc")
+    )
     assert df["category"].iloc[0] == "Misc"
 
 
