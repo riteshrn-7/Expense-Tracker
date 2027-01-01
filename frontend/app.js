@@ -1,8 +1,12 @@
-const API = "http://localhost:8000/api/v1/datasets";
+// Served by the backend the API is same-origin. Only the separate dev server (port 5173) or a
+// file:// page needs the absolute address; set window.API_BASE to point anywhere else.
+const API_ROOT = window.API_BASE ?? (location.port === "5173" || location.protocol === "file:" ? "http://localhost:8000" : "");
+const API = `${API_ROOT}/api/v1/datasets`;
 const COLORS = ["#1f6b4a", "#c08a2d", "#a63d40", "#3d6b8c", "#7a8f3c", "#8a5a7d", "#4f9d91", "#8c7b6b"];
 const $ = (id) => document.getElementById(id);
 const money = (n) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 let expenses = [];
+let datasetId = ""; // the uploaded dataset behind the dashboard (empty for the demo data)
 let pickedDay = "";
 let shown = []; // entries inside the current date and category filters
 const charts = {};
@@ -138,21 +142,75 @@ async function request(url, options) {
   return body;
 }
 
+const DROP_LABELS = {
+  missing_date: "missing date", invalid_date: "unreadable date", missing_amount: "missing amount",
+  invalid_amount: "unreadable amount", missing_category: "missing category",
+  non_positive_amount: "zero or negative amount", duplicate: "duplicate",
+};
+
+// One line saying what cleaning removed, e.g. "2 duplicate, 1 unreadable date".
+function describeDrops(report) {
+  return Object.entries(report.dropped).filter(([, n]) => n).map(([reason, n]) => `${n} ${DROP_LABELS[reason] ?? reason}`).join(", ");
+}
+
+// Every cleaned expense, fetched page by page so big files are not cut off.
+async function fetchExpenses(id) {
+  const items = [];
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    const body = await request(`${API}/${id}/expenses?page=${page}&page_size=1000&sort=date&order=asc`);
+    items.push(...body.items);
+    pages = body.pages;
+  }
+  return items.map(({ date, amount, category, description }) => ({ date, amount, category, description }));
+}
+
+function fail(err) {
+  status(err instanceof TypeError ? "Cannot reach the server. Start the backend on port 8000 and try again." : err.message, true);
+}
+
 async function upload(file) {
   if (!file) return;
   status(`Uploading ${file.name}…`);
   try {
     const form = new FormData();
     form.append("file", file);
+    form.append("auto_clean", "true"); // the backend validates and cleans in the same step
     const meta = await request(API, { method: "POST", body: form });
-    const preview = await request(`${API}/${meta.dataset_id}/preview?limit=100`);
-    const parsed = parseRows(preview.rows);
-    if (!parsed.length) return status("Uploaded, but no rows had a readable date, amount and category. The dashboard is unchanged.", true);
-        $("source").textContent = `From ${file.name}: first ${preview.rows.length} of ${preview.total_rows} rows`;
-    load(parsed);
-    status(`Uploaded ${file.name}. Skipped ${preview.rows.length - parsed.length} unreadable rows.`);
+    const rows = await fetchExpenses(meta.dataset_id);
+    datasetId = meta.dataset_id;
+    $("report").disabled = false;
+    $("report").title = "Uses the current date range and category filter";
+    $("source").textContent = `From ${file.name}: ${meta.cleaned_row_count} of ${meta.row_count} rows kept after cleaning`;
+    load(rows);
+    const dropped = describeDrops(meta.cleaning);
+    status(`Uploaded ${file.name}.${dropped ? ` Removed while cleaning: ${dropped}.` : " Every row was usable."}`);
   } catch (err) {
-    status(err instanceof TypeError ? "Cannot reach the server. Start the backend on port 8000 and try again." : err.message, true);
+    fail(err);
+  }
+}
+
+// Ask the backend for a PDF of what is on screen (date range and category filter), then download it.
+async function downloadReport() {
+  if (!datasetId) return;
+  status("Building the PDF report…");
+  try {
+    const body = { categories: $("category").value ? [$("category").value] : [] };
+    if ($("from").value) body.start_date = $("from").value;
+    if ($("to").value) body.end_date = $("to").value;
+    const report = await request(`${API}/${datasetId}/reports`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const link = document.createElement("a");
+    link.href = API_ROOT + report.download_url;
+    link.download = report.filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    status(`Report ready: ${report.filename}`);
+  } catch (err) {
+    fail(err);
   }
 }
 
@@ -163,6 +221,7 @@ $("drop").ondrop = (e) => { e.preventDefault(); $("drop").classList.remove("over
 $("search").oninput = $("sort").onchange = table;
 $("category").onchange = $("from").onchange = $("to").onchange = render;
 $("clear").onclick = () => load(expenses);
+$("report").onclick = downloadReport;
 $("theme").onclick = () => { document.documentElement.classList.toggle("dark"); render(); };
 
 fetch("sample.json").then((r) => r.json()).then((json) => {
