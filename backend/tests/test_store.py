@@ -24,7 +24,7 @@ def add(store, name="a.csv"):
 def test_add_get_delete():
     s = DatasetStore(60, 5)
     ds = add(s)
-    assert s.get(ds.id) is ds and ds.status == "raw" and ds.rows == 1
+    assert s.get(ds.id) is ds and ds.status == "uploaded" and ds.row_count == 1
     s.delete(ds.id)
     with pytest.raises(DatasetNotFound):
         s.get(ds.id)
@@ -36,7 +36,11 @@ def test_set_clean_changes_status():
     s = DatasetStore(60, 5)
     ds = add(s)
     s.set_clean(ds.id, pd.DataFrame({"x": [1, 2]}), {"rows_after": 2})
-    assert ds.status == "clean" and ds.rows == 2 and ds.cleaning_report == {"rows_after": 2}
+    assert (
+        ds.status == "cleaned"
+        and ds.cleaned_row_count == 2
+        and ds.cleaning_report == {"rows_after": 2}
+    )
 
 
 def test_ttl_expiry_uses_last_access():

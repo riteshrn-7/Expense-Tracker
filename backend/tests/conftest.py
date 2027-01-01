@@ -31,4 +31,4 @@ def csv_bytes():
 
 
 def upload(client, name="expenses.csv", content=CSV, **data):
-    return client.post("/api/upload", files={"file": (name, content)}, data=data)
+    return client.post("/api/v1/datasets", files={"file": (name, content)}, data=data)

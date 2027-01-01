@@ -1,13 +1,14 @@
 """FastAPI application factory."""
 
 from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import APP_VERSION, Settings, get_settings
 from app.errors import register_error_handlers
 from app.routers import datasets
 from app.store import DatasetStore
 
-api = APIRouter(prefix="/api")
+api = APIRouter(prefix="/api/v1")
 
 
 @api.get("/health", tags=["system"])
@@ -15,7 +16,6 @@ def health() -> dict:
     return {"status": "ok", "version": APP_VERSION}
 
 
-api.include_router(datasets.upload_router)
 api.include_router(datasets.router)
 
 
@@ -24,6 +24,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Expense Tracker API", version=APP_VERSION)
     app.state.settings = settings
     app.state.store = DatasetStore(settings.dataset_ttl_minutes * 60, settings.max_datasets)
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_methods=["GET", "POST", "DELETE"],
+            allow_headers=["*"],
+            expose_headers=["Content-Disposition"],
+        )
     register_error_handlers(app)
     app.include_router(api)
     return app

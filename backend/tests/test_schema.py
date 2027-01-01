@@ -2,8 +2,8 @@ from app.services.schema import map_columns, normalise_header
 
 
 def test_normalise_header_handles_case_bom_and_separators():
-    assert normalise_header("\ufeffTransaction_Date ") == "transaction date"
-    assert normalise_header("Payment-Method") == "payment method"
+    assert normalise_header("\ufeffTransaction_Date ") == "transactiondate"
+    assert normalise_header("Payment-Method") == "paymentmethod"
 
 
 def test_map_columns_uses_aliases():

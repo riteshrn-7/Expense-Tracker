@@ -21,17 +21,23 @@ class Dataset:
     column_mapping: dict[str, str]
     warnings: list[str]
     created_at: datetime
+    updated_at: datetime
     clean: pd.DataFrame | None = None
     cleaning_report: dict | None = None
     last_access: float = field(default=0.0, repr=False)
 
     @property
     def status(self) -> str:
-        return "clean" if self.clean is not None else "raw"
+        return "cleaned" if self.clean is not None else "uploaded"
 
     @property
-    def rows(self) -> int:
-        return len(self.clean) if self.clean is not None else len(self.raw)
+    def row_count(self) -> int:
+        """Rows in the raw upload."""
+        return len(self.raw)
+
+    @property
+    def cleaned_row_count(self) -> int | None:
+        return None if self.clean is None else len(self.clean)
 
 
 class DatasetStore:
@@ -63,6 +69,7 @@ class DatasetStore:
             while len(self._items) >= self._max:  # drop the least recently used
                 oldest = min(self._items.values(), key=lambda d: d.last_access)
                 del self._items[oldest.id]
+            now = datetime.now(UTC)
             ds = Dataset(
                 id=uuid.uuid4().hex,
                 filename=filename,
@@ -70,7 +77,8 @@ class DatasetStore:
                 raw=raw,
                 column_mapping=column_mapping,
                 warnings=warnings,
-                created_at=datetime.now(UTC),
+                created_at=now,
+                updated_at=now,
                 last_access=self._clock(),
             )
             self._items[ds.id] = ds
@@ -92,6 +100,7 @@ class DatasetStore:
         with self._lock:
             ds = self.get(dataset_id)
             ds.clean, ds.cleaning_report = clean, report
+            ds.updated_at = datetime.now(UTC)
             return ds
 
     def delete(self, dataset_id: str) -> None:

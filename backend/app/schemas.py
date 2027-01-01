@@ -1,7 +1,7 @@
-"""Pydantic models: the API contract in code (see docs/API.md)."""
+"""Pydantic models: the API contract in code (see docs/api-contract.md)."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -24,21 +24,37 @@ class CleaningReport(BaseModel):
 class CleanRequest(BaseModel):
     dayfirst: bool = False
     drop_duplicates: bool = True
-    default_category: str | None = Field(default=None, max_length=60)
+    default_category: str | None = Field(
+        default=None,
+        max_length=60,
+        description="Fill missing categories with this label instead of dropping the rows.",
+    )
 
 
-class DatasetInfo(BaseModel):
+class DatasetMetadata(BaseModel):
     dataset_id: str
     filename: str
-    format: str
-    status: str
-    rows: int
-    columns: list[str]
+    format: Literal["csv", "xlsx", "xls", "json"]
+    status: Literal["uploaded", "cleaned"]
+    row_count: int = Field(description="Rows in the raw upload.")
+    columns: list[str] = Field(description="Canonical columns found in the upload.")
+    cleaned_row_count: int | None = Field(default=None, description="Rows kept after cleaning.")
     column_mapping: dict[str, str]
     warnings: list[str]
     created_at: datetime
+    updated_at: datetime
     cleaning: CleaningReport | None = None
 
 
-class UploadResponse(DatasetInfo):
-    preview: list[dict[str, Any]]
+class DatasetList(BaseModel):
+    datasets: list[DatasetMetadata]
+
+
+class PreviewResponse(BaseModel):
+    dataset_id: str
+    source: Literal["raw", "cleaned"]
+    total_rows: int
+    limit: int
+    offset: int
+    columns: list[str]
+    rows: list[dict[str, Any]]

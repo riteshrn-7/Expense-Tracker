@@ -11,11 +11,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="EXPENSE_", env_file=".env", extra="ignore")
 
     max_upload_mb: int = 10
-    max_rows: int = 200_000
+    max_rows: int = 100_000
     dataset_ttl_minutes: int = 120
     max_datasets: int = 50
-    default_currency: str = "USD"
-    cors_origins: list[str] = []
+    currency_code: str = "INR"
+    currency_symbol: str = "₹"
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     @property
     def max_upload_bytes(self) -> int:
