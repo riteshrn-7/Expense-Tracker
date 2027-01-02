@@ -1,31 +1,29 @@
-# Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 venv/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
+.env
+*.egg-info/
 .coverage
 htmlcov/
-*.egg-info/
-dist/
-build/
-
-# Env / secrets
-.env
-.env.*
-!.env.example
-
-# App data
-backend/data/
-*.parquet
-
-# Node
-node_modules/
-frontend/dist/
-
-# OS / editor
 .DS_Store
 .idea/
 .vscode/
+/tmp/
+*.log
+# Python
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+# Env / secrets
+.env.*
+!.env.example
+# App data
+backend/data/
+*.parquet
+# Node
+node_modules/
+frontend/dist/
+# OS / editor
